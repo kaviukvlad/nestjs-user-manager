@@ -1,0 +1,60 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-arm64-openssl-1.1.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                         String         @id @default(uuid())
+  email                      String         @unique
+  password                   String
+  roles                      Role[]         @default([user])
+  activated                  Boolean        @default(false)
+  activationKey              String?        @unique @default(uuid())
+  activationKeyCreated       DateTime?      @default(now())
+  recoveryPasswordKey        String?        @unique
+  recoveryPasswordKeyCreated DateTime?
+  // 
+  userProfileId              String?        @unique
+  userProfile                Profile?       @relation(fields: [userProfileId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  // 
+  refreshTokens              RefreshToken[]
+  // 
+  createdAt                  DateTime       @default(now())
+  updatedAt                  DateTime       @updatedAt
+}
+
+enum Role {
+  user
+  admin
+  superadmin
+
+  @@map("Roles")
+}
+
+model RefreshToken {
+  id        String   @id
+  expiresAt DateTime
+  issuedAt  DateTime
+  User      User     @relation(fields: [UserId], references: [id])
+  UserId    String
+}
+
+model Profile {
+  id        String   @id @default(uuid())
+  name      String?
+  surname   String?
+  avatar    String?
+  // 
+  User      User?
+  // 
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

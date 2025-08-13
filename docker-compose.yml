@@ -1,0 +1,61 @@
+version: "3.9"
+
+services:
+
+  postgres:
+    container_name: postgres
+    image: postgres:15.3
+    restart: unless-stopped
+    volumes:
+      - user_app_database:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    networks:
+      - user_app
+    ports:
+      - 5432:5432
+
+  pgadmin:
+    container_name: pgadmin
+    image: dpage/pgadmin4
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    volumes:
+      - user_app_pgadmin:/var/lib/pgadmin
+    networks:
+      - user_app
+    ports:
+      - 5433:80
+
+  smtp4dev:
+    image: rnwood/smtp4dev
+    restart: always
+    ports:
+      - '3001:80' # // WEB GUI
+      - '25:25' # // SMTP
+      # - '143:143' // IMAP
+    volumes:
+      - user_app_smtp:/smtp4dev
+    networks:
+      - user_app
+    environment:
+      - ServerOptions__HostName=smtp4dev
+      - ServerOptions__LockSettings=true
+      - ServerOptions__TlsMode=ImplicitTls
+      - RelayOptions__Login=user
+      - RelayOptions__Password=password
+
+volumes:
+  user_app_database:
+  user_app_pgadmin:
+  user_app_smtp:
+
+
+networks:
+  user_app:
+    driver: bridge
